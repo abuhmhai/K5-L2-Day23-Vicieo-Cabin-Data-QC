@@ -140,7 +140,34 @@ def todo1_hoso_phieu(L):
       nguoi_tick = nguoi_tham_gia (tự nguyện), trang_thai khác da_rut.
     Gợi ý: báo theo từng file của manifest, doi_tuong = tên file.
     """
-    pass
+    muc_tick = ("muc_dich", "du_lieu", "thoi_han", "rut_lai", "lien_he", "don_vi")
+    for r in L["manifest"]:
+        if r["source"] != "real":
+            continue
+        cid = r["consent_id"].strip()
+        if not cid:
+            flag("hoso", r["file"], "consent_id", "thieu_phieu", "cao", "Ô 2", "THIEU PHIEU")
+            continue
+        p = L["phieu"].get(cid)
+        if not p:
+            flag("hoso", r["file"], "consent_id", "phieu_khong_ton_tai", "cao", "Ô 2",
+                 f"phiếu {cid} không tồn tại")
+            continue
+        if p["person_id"] != r["person_id"]:
+            flag("hoso", r["file"], "consent_id", "phieu_sai_nguoi", "cao", "Ô 2",
+                 f"phiếu {cid} của {p['person_id']}, clip ghi {r['person_id']}")
+            continue
+        ly_do = []
+        if p.get("trang_thai") == "da_rut":
+            ly_do.append("da_rut")
+        thieu = [k for k in muc_tick if p.get(k) != "1"]
+        if thieu:
+            ly_do.append("thiếu " + ",".join(thieu))
+        if p.get("nguoi_tick") != "nguoi_tham_gia":
+            ly_do.append(f"nguoi_tick={p.get('nguoi_tick')}")
+        if ly_do:
+            flag("hoso", r["file"], "consent_id", "phieu_khong_hop_le", "cao", "Ô 2",
+                 f"phiếu {cid}: " + "; ".join(ly_do))
 
 def todo2_hoso_chia_tap_ma_tran(L):
     """TODO-2 (Ô 1, Ô 3).
