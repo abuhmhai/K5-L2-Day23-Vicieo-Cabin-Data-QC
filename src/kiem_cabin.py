@@ -377,7 +377,43 @@ def todo7_bai4_pose(L):
     - dưới 6 điểm Visible mà scope khác UNCERTAIN_SCOPE (khi còn mốc đầu 1–5);
     - L/R theo ảnh: x(7) < x(6) và x(13) < x(12). KHÔNG kiểm cổ tay: khoanh tay là hợp lệ.
     """
-    pass
+    ten = L["ten_lop"]
+    for img in sorted(L["anh"]):
+        for a in L["anh"][img]:
+            if ten[a["category_id"]] != "person":
+                continue
+            ann_id = a["id"]
+            vi_tri = f"ann={ann_id}"
+            pts = L["pose"].get(ann_id, {})
+            if not pts:
+                flag("oms", img, vi_tri, "thieu_pose", "cao", "Bài 4", "person không có skeleton pose")
+                continue
+
+            occ_out = sorted(p for p, r in pts.items()
+                             if r["occluded"].strip() == "1" and r["outside"].strip() == "1")
+            if occ_out:
+                flag("oms", img, vi_tri, "pose_occ_out", "cao", "Bài 4",
+                     f"điểm {','.join(map(str, occ_out))} vừa occluded=1 vừa outside=1")
+
+            vis = [p for p, r in pts.items()
+                   if r["x"].strip() != "" and r["occluded"].strip() == "0" and r["outside"].strip() == "0"]
+            con_moc_dau = any(p in pts and pts[p]["x"].strip() != "" and pts[p]["outside"].strip() == "0"
+                              for p in MOC_DAU)
+            scopes = {r["scope"].strip() for r in pts.values() if r["scope"].strip()}
+            if len(vis) < NGUONG_POSE_VISIBLE and con_moc_dau and "UNCERTAIN_SCOPE" not in scopes:
+                flag("oms", img, vi_tri, "pose_thieu_scope", "cao", "Bài 4",
+                     f"chỉ {len(vis)}/17 điểm Visible (còn mốc đầu 1–5) nhưng thiếu UNCERTAIN_SCOPE")
+
+            dao = []
+            for r_id, l_id, nhan in ((6, 7, "vai"), (12, 13, "hông")):
+                pr, pl = pts.get(r_id), pts.get(l_id)
+                if (pr and pl and pr["x"].strip() != "" and pl["x"].strip() != ""
+                        and pr["outside"].strip() == "0" and pl["outside"].strip() == "0"
+                        and float(pl["x"]) >= float(pr["x"])):
+                    dao.append(f"{nhan}: x({l_id})={pl['x']}>=x({r_id})={pr['x']}")
+            if dao:
+                flag("oms", img, vi_tri, "pose_dao_lr", "cao", "Bài 4",
+                     "đảo L/R theo ảnh (" + "; ".join(dao) + ")")
 
 # =====================================================================
 # TUỲ CHỌN (+)
