@@ -13,8 +13,8 @@
 2. **Viết quy tắc điểm cộng OMS nâng cao (`tuychon_oms_nang_cao`)** trong `src/kiem_cabin.py`:
    - Cài đặt đủ 4 mã: `seat_theo_hong` (trung điểm hông 12–13 so với `so_do_ghe.json`), `belt_khong_can_cu` (`belt=fastened` khi 2 vai 6, 7 không Visible), `ghe_tre_lech` (person nằm trong box `child_seat` nhưng lệch `seat`), `ghe_tre_khong_tre` (cờ mức thấp cho `child_seat` chưa có `person` child).
    - Kết quả chấm trên lô luyện `luyen/CAB-L01`: bắt đủ **3/3** lỗi điểm cộng OMS (`belt_doan` 1/1, `seat_theo_dau` 1/1, `thieu_tre` 1/1).
-3. **Mở ảnh xác nhận cờ OMS trên lô chấm `lo/CAB-B01`** bằng `src/xem.py`, cắt ảnh vào `ket-qua/issue/` và ghi `ket-qua/issue_list.csv` (dải mã `I-301` đến `I-314`):
-   - Đã xác nhận **toàn bộ 6/6 cờ OMS mức `cao`** từ phần cơ bản và Bài 2 (`I-301` ảnh 3 `trung_ghe`, `I-302` ảnh 9 `tre_ghe_lai`, `I-303` ảnh 12 `thieu_thuoc_tinh`, `I-304` ảnh 17 `thieu_mat_na`, `I-305` ảnh 19 `mat_na_trung`, `I-306` ảnh 21 `mat_na_phu_tay`) — cả 6 đều là `loi_that`.
+3. **Mở ảnh xác nhận cờ OMS trên lô chấm `lo/CAB-B01`** bằng `src/xem.py`, cắt ảnh vào `ket-qua/issue/` và ghi `ket-qua/issue_list.csv` (dải mã `I-301` đến `I-318`):
+   - Đã xác nhận **toàn bộ 10/10 cờ OMS mức `cao`** trên report tái tạo đầy đủ 7 TODO (`I-301`..`I-306` Bài 1 & 2 và `I-315`..`I-318` pose Bài 4: ảnh `23` `pose_dao_lr`, ảnh `26` `pose_occ_out`, ảnh `28` `pose_thieu_scope`, ảnh `31` `thieu_pose`) — cả 10 đều là `loi_that`.
    - Đã xác nhận thêm **8 cờ OMS nâng cao** (`I-307`..`I-314`), phân biệt rõ **4 `loi_that`** (ảnh `15` `ghe_tre_lech`, ảnh `33` `belt_khong_can_cu`, ảnh `38` `seat_theo_hong`, ảnh `36` thiếu nhãn trẻ trong ghế trẻ em) và **4 `hop_le`** (ghế trẻ em trống thật ở ảnh `10, 18, 37, 39`).
 4. **Hoàn thiện quy tắc nhờ AI** trong `ket-qua/prompt_ai.md`: prompt đủ 4 phần cho quy tắc `mat_na_phu_tay`, thử nghiệm đạt **5/5** ca sai cố ý và **0/5** ca đúng, ghi rõ 4 lỗi đã rà soát và sửa từ code AI.
 
