@@ -176,7 +176,33 @@ def todo2_hoso_chia_tap_ma_tran(L):
     b) Ma trận phủ: đếm clip THẬT theo (phu_kien của người, light). Phụ kiện lấy từ nguoi_tham_gia.csv
        qua person_id. Ô nào < muc_tieu.json["muc_tieu_moi_o"] -> flag("hoso", "ma_tran", "kinh|ham", "o_thieu", ...).
     """
-    pass
+    tap_nguoi = defaultdict(set)
+    dem = Counter()
+    for r in L["manifest"]:
+        sp = L["chia_tap"].get(r["file"], "").strip()
+        if sp:
+            if r["source"] == "synth" and sp == "test":
+                flag("hoso", r["file"], "split", "synth_trong_test", "cao", "Ô 3",
+                     "dữ liệu synthetic nằm trong tập test")
+            if r["person_id"]:
+                tap_nguoi[r["person_id"]].add(sp)
+        if r["source"] == "real":
+            pk = L["nguoi"].get(r["person_id"], {}).get("phu_kien", "")
+            dem[(pk, r["light"])] += 1
+
+    for pid, sps in sorted(tap_nguoi.items()):
+        if len(sps) > 1:
+            flag("hoso", pid, "split", "ro_ri_nguoi", "cao", "Ô 3",
+                 f"{pid} có clip ở nhiều tập: {', '.join(sorted(sps))}")
+
+    mt = L["muc_tieu"]
+    muc_tieu = mt["muc_tieu_moi_o"]
+    for pk in mt["hang"]:
+        for lt in mt["cot"]:
+            n = dem[(pk, lt)]
+            if n < muc_tieu:
+                flag("hoso", "ma_tran", f"{pk}|{lt}", "o_thieu", "tb", "Ô 1",
+                     f"ô {pk} × {lt}: {n} clip thật < mục tiêu {muc_tieu}")
 
 def todo3_dms_su_kien_vs_frame(L):
     """TODO-3 (DMS). Đối chiếu hai chiều giữa events.csv và nhãn từng frame:
