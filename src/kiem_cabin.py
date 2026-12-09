@@ -249,7 +249,37 @@ def todo4_dms_ear(L):
     Đừng dùng một ngưỡng chung 0,2 cho mọi người: thử rồi xem clip đeo kính trong lô luyện.
     Mỗi cờ là câu hỏi: nhãn sai (mắt nhắm thật) hay điểm Bài 3 sai (lóa kính)? -> mở video.
     """
-    pass
+    TI_LE, DOAN_MIN = 0.45, 5
+    for clip, rows in L["frames"].items():
+        doan_mat = []                                   # (a, b, mat, muc_mo, ear_tb)
+        for mat in ("mattrai", "matphai"):
+            ear = {}
+            for r in rows:
+                f = int(r["frame"])
+                e = ear_mat(diem_dung_duoc(L, clip, f), mat)
+                if e is not None:
+                    ear[f] = (r["eye"].strip(), e)
+            mo = [e for y, e in ear.values() if y == "open"]
+            if not mo:
+                continue
+            muc_mo = statistics.median(mo)              # mức mở riêng của người trong clip (kính -> thấp)
+            thap = [f for f, (y, e) in ear.items() if y == "open" and e < TI_LE * muc_mo]
+            for a, b in gop_frame(thap):
+                if b - a + 1 >= DOAN_MIN:
+                    tb = statistics.mean(ear[f][1] for f in range(a, b + 1) if f in ear)
+                    doan_mat.append((a, b, mat, muc_mo, tb))
+        # gộp đoạn của hai mắt chồng nhau thành một cờ
+        doan_mat.sort()
+        nhom = []
+        for d in doan_mat:
+            if nhom and d[0] <= nhom[-1][1] + 1:
+                nhom[-1][1] = max(nhom[-1][1], d[1]); nhom[-1][2].append(d)
+            else:
+                nhom.append([d[0], d[1], [d]])
+        for a, b, ds in nhom:
+            ct = "; ".join(f"{m}: EAR~{tb:.2f} < {TI_LE:.0%} mức mở {mm:.2f}" for _, _, m, mm, tb in ds)
+            flag("dms", clip, f"{a}-{b}", "ear_vs_nhan", "cao", "DMS × Bài 3",
+                 f"eye=open {b-a+1} frame nhưng {ct} -> nhãn sai hay điểm sai (lóa kính)?")
 
 def todo5_bai3_cau_truc(L):
     """TODO-5 (Bài 3, Facial Landmark 50). Với mỗi (clip, frame):
