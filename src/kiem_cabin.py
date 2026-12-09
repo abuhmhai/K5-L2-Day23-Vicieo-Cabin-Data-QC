@@ -320,7 +320,48 @@ def tuychon_danh_tinh_nang_cao(L):
 def tuychon_dms_mar_kich_ban(L):
     """(+) MAR (môi trong 42/46, 44/48) cao >= 10 frame mà mouth không phải yawn; số sự kiện
     theo kich_ban.csv (cột su_kien_ky_vong) khác số sự kiện đã gán -> cờ cấp clip (vi_tri trống)."""
-    pass
+    from cabin_chuan import mar
+    # MAR là tỉ lệ (không phụ thuộc cỡ mặt): khép ~0,05; nói chuyện <= ~0,3 và dao động; ngáp ~1,0 kéo dài.
+    NGUONG_MAR, DOAN_MIN = 0.5, 10
+    for clip, rows in L["frames"].items():
+        cao = {}
+        for r in rows:
+            f = int(r["frame"])
+            m = mar(diem_dung_duoc(L, clip, f))         # khẩu trang -> môi Outside -> None, bỏ qua
+            if m is not None and m >= NGUONG_MAR and r["mouth"].strip() != "yawn":
+                cao[f] = (m, r["mouth"].strip())
+        for a, b in gop_frame(cao):
+            if b - a + 1 < DOAN_MIN:
+                continue                                 # gai nhiễu / mép đầu-cuối của một lần ngáp đã gán
+            nhan = Counter(cao[f][1] for f in range(a, b + 1) if f in cao)
+            tb = statistics.mean(cao[f][0] for f in range(a, b + 1) if f in cao)
+            flag("dms", clip, f"{a}-{b}", "mar_vs_nhan", "tb", "DMS × Bài 3",
+                 f"MAR~{tb:.2f} >= {NGUONG_MAR} trong {b-a+1} frame nhưng mouth={dict(nhan)} -> ngáp bị bỏ sót hay nói chuyện?")
+
+    # --- số sự kiện so với kịch bản
+    kb_clip = {os.path.splitext(r["file"])[0]: r["scenario"] for r in L["manifest"]}
+    for clip in sorted(set(L["frames"]) | set(L["events"])):
+        kb = L["kich_ban"].get(kb_clip.get(clip, ""))
+        if not kb or not kb_clip[clip].startswith("DMS"):
+            continue
+        ky_vong = Counter()
+        for muc in kb["su_kien_ky_vong"].replace(" ", "").split(";"):
+            if "=" in muc:
+                ten, so = muc.split("=", 1)
+                ky_vong[ten] = int(so)
+        # Không đếm sự kiện quá ngắn (chớp mắt, đã có cờ su_kien_qua_ngan) — nó không phải sự kiện thật.
+        # Sự kiện gõ đảo start/end vẫn đếm: sự kiện có thật, chỉ sai thứ tự.
+        da_gan = Counter()
+        for e in L["events"].get(clip, []):
+            ten, s, t = e["event"].strip(), int(e["start"]), int(e["end"])
+            if abs(t - s) + 1 >= SO_FRAME_TOI_THIEU.get(ten, 1):
+                da_gan[ten] += 1
+        lech = {ten: (ky_vong[ten], da_gan[ten]) for ten in set(ky_vong) | set(da_gan)
+                if ky_vong[ten] != da_gan[ten]}
+        if lech:
+            ct = ", ".join(f"{ten}: kịch bản {kv}, đã gán {dg}" for ten, (kv, dg) in sorted(lech.items()))
+            flag("dms", clip, "", "lech_kich_ban", "tb", "DMS",
+                 f"{kb_clip[clip]} ({kb['hanh_vi']}): {ct}")
 
 def tuychon_oms_nang_cao(L):
     """(+) seat theo hông (trung điểm pose 12–13 nằm trong vùng ghế nào, so_do_ghe.json);
