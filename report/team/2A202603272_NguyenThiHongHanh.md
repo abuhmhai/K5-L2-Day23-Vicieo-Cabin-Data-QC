@@ -2,7 +2,7 @@
 
 - MSSV: 2A202603272
 - Họ và tên: Nguyễn Thị Hồng Hạnh
-- Tên nhóm: _(điền tên nhóm)_
+- Tên nhóm: Vicieo
 
 ## Phần việc và bằng chứng
 
