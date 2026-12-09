@@ -289,7 +289,50 @@ def todo5_bai3_cau_truc(L):
       longmaytrai (0–4) nhỏ hơn longmayphai (5–9).
     Gộp các frame liền nhau bằng gop_frame() để báo theo đoạn.
     """
-    pass
+    loi = defaultdict(lambda: defaultdict(dict))  # (clip, quy_tac) -> {frame: chi_tiet}
+
+    for (clip, frame), rows in sorted(L["diem"].items()):
+        nhom = defaultdict(list)
+        co_sk = set()
+        occ_out = []
+        for r in rows:
+            nhom[r["group"]].append(r["point_id"].strip())
+            if r["skeleton"].strip():
+                co_sk.add(r["skeleton"].strip())
+            if r["occluded"].strip() == "1" and r["outside"].strip() == "1":
+                occ_out.append(r["point_id"].strip())
+
+        trung = []
+        for g, pids in sorted(nhom.items()):
+            lap = sorted(pid for pid, cnt in Counter(pids).items() if cnt > 1)
+            if lap:
+                trung.append(f"{g}: lặp point_id {','.join(lap)}")
+        if trung:
+            loi[clip]["trung_point_id"][frame] = "; ".join(trung)
+
+        thieu_sk = [sk for sk in SKELETON if sk not in co_sk]
+        if thieu_sk:
+            loi[clip]["thieu_skeleton"][frame] = f"thiếu skeleton {','.join(thieu_sk)}"
+
+        if occ_out:
+            loi[clip]["occ_va_out"][frame] = f"điểm {','.join(occ_out)} vừa occluded=1 vừa outside=1"
+
+        diem = diem_dung_duoc(L, clip, frame)
+        dao = []
+        for trai, phai in (("mattrai", "matphai"), ("longmaytrai", "longmayphai")):
+            xt = [diem[p][0] for p in SKELETON[trai] if p in diem]
+            xp = [diem[p][0] for p in SKELETON[phai] if p in diem]
+            if xt and xp and statistics.mean(xt) >= statistics.mean(xp):
+                dao.append(f"{trai}>={phai}")
+        if dao:
+            loi[clip]["dao_trai_phai"][frame] = f"đảo trái/phải theo ảnh ({', '.join(dao)})"
+
+    for clip in sorted(loi):
+        for quy_tac, khung in loi[clip].items():
+            for a, b in gop_frame(khung):
+                mau = khung[a]
+                ct = f"{mau} ({b - a + 1} frame)" if b > a else mau
+                flag("dms", clip, f"{a}-{b}", quy_tac, "cao", "Bài 3", ct)
 
 def todo6_bai2_mat_na(L):
     """TODO-6 (Bài 2, mặt nạ dây an toàn; category 'seatbelt', attributes part/seat).
